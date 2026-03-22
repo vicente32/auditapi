@@ -13,6 +13,9 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Claude Code
+.claude/
+
 # Testing
 coverage/
 *.spec.ts
