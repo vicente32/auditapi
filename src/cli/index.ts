@@ -10,6 +10,7 @@ import * as path from 'path';
 import { createConfigLoader } from '../config/loader';
 import { Auditor } from '../core/auditor';
 import { AuditResult, Violation } from '../types/config';
+import { generateHtmlReport } from '../reporters/html';
 
 const defaultConfigPath = path.resolve(__dirname, '../../config');
 
@@ -140,6 +141,7 @@ program
   .option('-j, --json', 'Output results as JSON')
   .option('-o, --output <file>', 'Write output to file')
   .option('-v, --verbose', 'Show all violations including warnings and info', false)
+  .option('--html', 'Generate self-contained HTML report')
   .option('--fail-on <grade>', 'Minimum passing grade (A, B, C, D). Fails if below.', 'D')
   .action(async (file: string, options) => {
     try {
@@ -181,14 +183,25 @@ program
       const result = await auditor.audit(resolvedPath);
 
       // Format output
-      const output = options.json
-        ? JSON.stringify(result, null, 2)
-        : formatHumanOutput(result, options.verbose);
+      let output: string;
+      let outputFilePath: string | undefined = options.output;
+
+      if (options.html) {
+        output = generateHtmlReport(result);
+        if (!outputFilePath) {
+          const ts = new Date().toISOString().replace(/[:.]/g, '-');
+          outputFilePath = `audit-report-${ts}.html`;
+        }
+      } else if (options.json) {
+        output = JSON.stringify(result, null, 2);
+      } else {
+        output = formatHumanOutput(result, options.verbose);
+      }
 
       // Write or print output
-      if (options.output) {
-        fs.writeFileSync(options.output, output);
-        console.log(`✅ Results written to: ${options.output}`);
+      if (outputFilePath) {
+        fs.writeFileSync(outputFilePath, output);
+        console.log(`✅ Results written to: ${outputFilePath}`);
       } else {
         console.log(output);
       }

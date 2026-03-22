@@ -31,18 +31,19 @@ docker run --rm -v $(pwd):/app auditapi audit /app/openapi.yaml
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                      FINAL GRADE: B
-                     SCORE: 87/100
+                     SCORE: 86/100
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Category Breakdown:
-   ✅ security        Weight: 0.35  Penalty: 0
-   ⚠️  completeness    Weight: 0.25  Penalty: 30
-   ✅ structure       Weight: 0.25  Penalty: 0
-   ⚠️  consistency    Weight: 0.15  Penalty: 35
+   ✅ security        Weight: 0.30  Penalty: 0
+   ⚠️  completeness    Weight: 0.20  Penalty: 30
+   ✅ structure       Weight: 0.15  Penalty: 0
+   ⚠️  consistency     Weight: 0.10  Penalty: 35
+   ⚠️  architecture    Weight: 0.25  Penalty: 20
 
 📊 Summary:
-   Total Violations: 9
-   ❌ Errors:         1
+   Total Violations: 10
+   ❌ Errors:         2
    ⚠️  Warnings:       8
 
 ✅ PASSED
@@ -59,16 +60,22 @@ Detailed Violations:
 
 ## 🎯 Why Do We Fail?
 
-AuditAPI detects critical problems in 4 categories:
+AuditAPI detects critical problems in 5 categories:
 
 | Category | Weight | Common Issues | Impact |
 |----------|--------|---------------|--------|
-| **🔒 Security** | 35% | OWASP API Top 10, HTTPS not enforced, weak authentication, mass assignment | Critical |
-| **📝 Completeness** | 25% | Missing descriptions, absent examples, undocumented error codes (400, 401, 403, 500) | High |
-| **🏗️ Structure** | 25% | Inline schemas, no $ref, duplicate operationId, missing tags | Medium |
-| **🎯 Consistency** | 15% | Mixed camelCase/snake_case, inconsistent paths, incorrect date formats | Medium |
+| **🔒 Security** | 30% | OWASP API Top 10, HTTPS not enforced, weak authentication, mass assignment | Critical |
+| **🏛️ Architecture** | 25% | Inline response/request/parameter schemas instead of `$ref` to `#/components` | High |
+| **📝 Completeness** | 20% | Missing descriptions, absent examples, undocumented error codes (400, 401, 403, 500) | High |
+| **🏗️ Structure** | 15% | No operationId, missing tags, no semver version | Medium |
+| **🎯 Consistency** | 10% | Mixed camelCase/snake_case, inconsistent paths, incorrect date formats | Medium |
 
 ### Critical Errors Detected
+
+#### 🏛️ Architecture (Component Reuse)
+- **ARCH-01**: Inline response schemas — must use `$ref` to `#/components/schemas`
+- **ARCH-02**: Inline parameter schemas — must use `$ref` to `#/components/schemas`
+- **ARCH-03**: Inline request body schemas — must use `$ref` to `#/components/schemas`
 
 #### 🔒 Security (OWASP API Top 10)
 - **SEC-01**: Authentication schemes not defined (empty `securitySchemes`)
@@ -137,6 +144,9 @@ auditapi audit ./openapi.yaml --fail-on B
 # JSON output
 auditapi audit ./openapi.yaml --json
 
+# HTML report (self-contained, offline-capable)
+auditapi audit ./openapi.yaml --html -o report.html
+
 # Save report to file
 auditapi audit ./openapi.yaml --output report.json
 ```
@@ -179,10 +189,11 @@ weights:
 ### Category Weights
 
 ```
-🔒 Security:     35% (Critical - Fatal errors cause automatic F)
-📝 Completeness: 25% (High - Documentation and examples)
-🏗️ Structure:   25% (Medium - Code organization)
-🎯 Consistency: 15% (Medium - Naming conventions)
+🔒 Security:      30% (Critical - Fatal errors cause automatic F)
+🏛️ Architecture:  25% (High - Component reuse via $ref)
+📝 Completeness:  20% (High - Documentation and examples)
+🏗️ Structure:    15% (Medium - Tags, operationId, versioning)
+🎯 Consistency:  10% (Medium - Naming conventions)
 ```
 
 ## 🔧 Features
@@ -192,7 +203,7 @@ weights:
 - 🐳 **Containerized**: Ready-to-use Docker image for CI/CD
 - 🔧 **Configurable**: Customizable rules via YAML
 - 📊 **Integration**: Native GitHub Actions
-- 🎨 **Visual**: Colored and readable output
+- 🎨 **Visual**: Colored terminal output + self-contained HTML reports
 
 ## 🏗️ Architecture
 
@@ -203,6 +214,7 @@ AuditAPI/
 │   ├── config/        # YAML configuration loader
 │   ├── core/          # Spectral audit engine
 │   ├── functions/     # Custom rules
+│   ├── reporters/     # Output formatters (HTML)
 │   └── types/         # TypeScript definitions
 ├── config/
 │   ├── ruleset.yaml   # Spectral rules
