@@ -9,7 +9,7 @@
     "config"
   ],
   "bin": {
-    "auditapi": "./dist/cli/index.js"
+    "auditapi": "dist/cli/index.js"
   },
   "scripts": {
     "build": "tsc",
